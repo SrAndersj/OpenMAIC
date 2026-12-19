@@ -3887,7 +3887,7 @@
   },
   "bookPicker": {
     "myBooks": "Mis libros",
-    "noBooks": "Aún no hay libros. Pon los PDF en la carpeta de libros del servidor (BOOKS_DIR, por defecto data/books).",
+    "noBooks": "Aún no hay libros. Los PDF que subas se guardan aquí con sus recortes, para no volver a subirlos.",
     "title": "Elegir páginas",
     "pages": "Páginas",
     "rangePlaceholder": "ej. 45-52, 60",
@@ -3913,7 +3913,8 @@
     "takePages": "Tomar páginas",
     "close": "Cerrar",
     "summary": "{{pages}} páginas completas y {{sections}} recortes",
-    "clear": "Quitar todo"
+    "clear": "Quitar todo",
+    "restoredCuts": "Se cargaron tus {{count}} recortes guardados de este documento. Puedes cambiarlos."
   },
   "chemFix": {
     "button": "Corregir química de esta diapositiva",

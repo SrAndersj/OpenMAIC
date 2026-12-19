@@ -48,6 +48,47 @@ interface Cut extends PageSelection {
 let cutSeq = 0;
 const newId = () => `cut-${++cutSeq}`;
 
+/** Fired after an upload is saved to the books folder, so lists refresh. */
+export const BOOKS_CHANGED_EVENT = 'openmaic:books-changed';
+
+/** SHA-256 of the document's bytes: the key its cuts are saved under. */
+async function documentHash(data: Uint8Array): Promise<string | null> {
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', data as BufferSource);
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return null;
+  }
+}
+
+function plainCuts(cuts: Cut[]): PageSelection[] {
+  return cuts.map(({ page, rect }) => (rect ? { page, rect } : { page }));
+}
+
+async function saveCuts(hash: string, cuts: Cut[]): Promise<void> {
+  try {
+    await fetch(`/api/books/cuts/${hash}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ cuts: plainCuts(cuts) }),
+    });
+  } catch {
+    // Saving the cuts is a convenience; the class does not depend on it.
+  }
+}
+
+/** Keep an uploaded PDF in the books folder, so it is listed next time. */
+async function saveToLibrary(file: File): Promise<void> {
+  try {
+    const form = new FormData();
+    form.append('pdf', file);
+    const res = await fetch('/api/books', { method: 'POST', body: form });
+    if (res.ok) window.dispatchEvent(new Event(BOOKS_CHANGED_EVENT));
+  } catch {
+    // Best effort.
+  }
+}
+
 // ─── One page, rendered when it scrolls into view ───────────────────────────
 
 interface PageViewProps {
@@ -344,6 +385,12 @@ export function PdfPagePicker({ source, onClose, onPick, onUseWhole }: PdfPagePi
   const [current, setCurrent] = useState(1);
   const [aspects, setAspects] = useState<Record<number, number>>({});
   const [viewWidth, setViewWidth] = useState(700);
+  /** SHA-256 of the open document, once known; its cuts are saved under it. */
+  const [docHash, setDocHash] = useState<string | null>(null);
+  /** How many saved cuts were brought back when the document opened. */
+  const [restored, setRestored] = useState(0);
+  /** Cuts are saved only after the saved ones were loaded (or found missing). */
+  const cutsLoaded = useRef(false);
   const scroller = useRef<HTMLDivElement>(null);
   const pageEls = useRef(new Map<number, HTMLDivElement>());
 
@@ -357,6 +404,9 @@ export function PdfPagePicker({ source, onClose, onPick, onUseWhole }: PdfPagePi
     setAspects({});
     setCurrent(1);
     setError(null);
+    setDocHash(null);
+    setRestored(0);
+    cutsLoaded.current = false;
     setBusy(t('bookPicker.loading'));
     (async () => {
       try {
@@ -375,6 +425,25 @@ export function PdfPagePicker({ source, onClose, onPick, onUseWhole }: PdfPagePi
         setBytes(data);
         setDoc(pdf);
         setPageCount(pdf.numPages);
+        // Bring back the cuts saved for this same document, if any.
+        const hash = await documentHash(data);
+        if (cancelled) return;
+        if (hash) {
+          try {
+            const res = await fetch(`/api/books/cuts/${hash}`);
+            const body = res.ok ? ((await res.json()) as { cuts?: PageSelection[] }) : null;
+            const saved = (body?.cuts ?? []).filter((c) => c.page >= 1 && c.page <= pdf.numPages);
+            if (!cancelled && saved.length) {
+              setCuts(saved.slice(0, MAX_SELECTED_PAGES).map((c) => ({ ...c, id: newId() })));
+              setRestored(saved.length);
+            }
+          } catch {
+            // No saved cuts.
+          }
+          if (cancelled) return;
+          cutsLoaded.current = true;
+          setDocHash(hash);
+        }
       } catch {
         if (!cancelled) setError(t('bookPicker.error'));
       } finally {
@@ -385,6 +454,13 @@ export function PdfPagePicker({ source, onClose, onPick, onUseWhole }: PdfPagePi
       cancelled = true;
     };
   }, [source, t]);
+
+  // Save the cuts as they change, so the same document opens with them.
+  useEffect(() => {
+    if (!docHash || !cutsLoaded.current) return;
+    const timer = setTimeout(() => void saveCuts(docHash, cuts), 600);
+    return () => clearTimeout(timer);
+  }, [docHash, cuts]);
 
   // Fit pages to the viewer's width.
   useEffect(() => {
@@ -474,6 +550,8 @@ export function PdfPagePicker({ source, onClose, onPick, onUseWhole }: PdfPagePi
       const ordered = [...cuts].sort(
         (a, b) => a.page - b.page || (a.rect?.y ?? -1) - (b.rect?.y ?? -1),
       );
+      if (docHash) await saveCuts(docHash, cuts);
+      if (source.file) await saveToLibrary(source.file);
       const out = await buildSelectionPdf(bytes, doc, ordered);
       onPick(
         new File([out as BlobPart], selectionFileName(source.name, ordered), {
@@ -508,6 +586,11 @@ export function PdfPagePicker({ source, onClose, onPick, onUseWhole }: PdfPagePi
           <div className="min-w-0 flex-1">
             <DialogTitle className="truncate">{source?.name}</DialogTitle>
             <DialogDescription className="text-xs">{t('bookPicker.cropHint')}</DialogDescription>
+            {restored > 0 && (
+              <p className="text-xs text-emerald-600 dark:text-emerald-400" role="status">
+                {t('bookPicker.restoredCuts', { count: restored })}
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <Input
@@ -591,7 +674,14 @@ export function PdfPagePicker({ source, onClose, onPick, onUseWhole }: PdfPagePi
             </Button>
           )}
           {onUseWhole && source?.file && (
-            <Button variant="outline" onClick={() => onUseWhole(source.file!)} disabled={!!busy}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void saveToLibrary(source.file!);
+                onUseWhole(source.file!);
+              }}
+              disabled={!!busy}
+            >
               {t('bookPicker.useWholeFile')}
             </Button>
           )}

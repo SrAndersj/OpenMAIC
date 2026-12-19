@@ -30,7 +30,11 @@ import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import type { SettingsSection } from '@/lib/types/settings';
 import { PDF_PROVIDERS } from '@/lib/pdf/constants';
-import { PdfPagePicker, type PdfPickerSource } from '@/components/generation/pdf-page-picker';
+import {
+  BOOKS_CHANGED_EVENT,
+  PdfPagePicker,
+  type PdfPickerSource,
+} from '@/components/generation/pdf-page-picker';
 import type { PDFProviderId } from '@/lib/pdf/types';
 import { toast } from 'sonner';
 import { findSlot, type ModelSettingsChange } from '@/lib/model-settings/client';
@@ -239,16 +243,21 @@ export function GenerationToolbar({
   const [books, setBooks] = useState<PresetBookSummary[] | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/books')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((body: { books?: PresetBookSummary[] } | null) => {
-        if (!cancelled) setBooks(body?.books ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setBooks([]);
-      });
+    const load = () =>
+      fetch('/api/books')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((body: { books?: PresetBookSummary[] } | null) => {
+          if (!cancelled) setBooks(body?.books ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) setBooks([]);
+        });
+    void load();
+    // An upload saved to the library shows up without reloading the page.
+    window.addEventListener(BOOKS_CHANGED_EVENT, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(BOOKS_CHANGED_EVENT, load);
     };
   }, []);
 

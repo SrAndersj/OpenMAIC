@@ -3887,7 +3887,7 @@
   },
   "bookPicker": {
     "myBooks": "My books",
-    "noBooks": "No books yet. Put PDF files in the server's books folder (BOOKS_DIR, default data/books).",
+    "noBooks": "No books yet. PDFs you upload are kept here with their cuts, so you don't upload them again.",
     "title": "Choose pages",
     "pages": "Pages",
     "rangePlaceholder": "e.g. 45-52, 60",
@@ -3913,7 +3913,8 @@
     "takePages": "Take pages",
     "close": "Close",
     "summary": "{{pages}} whole pages and {{sections}} cuts",
-    "clear": "Clear all"
+    "clear": "Clear all",
+    "restoredCuts": "Loaded your {{count}} saved cuts for this document. You can change them."
   },
   "chemFix": {
     "button": "Fix chemistry on this slide",
