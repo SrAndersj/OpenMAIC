@@ -1075,16 +1075,26 @@ async function executeClaimedRun(
           });
           if (retryVoice) return narrate(action, retryVoice);
         }
-        // The voice server cannot be reached (down, restarting): leave the line
-        // unvoiced so playback falls back to the browser's voice, instead of
-        // pausing the whole class.
-        if (isUnreachableVoiceServer(error)) {
-          log.warn(
-            `TTS server unreachable; leaving ${action.id} unvoiced (browser voice will read it)`,
-          );
-          return null;
+        // The run itself stopped (cancelled, lease lost): that is not a voice
+        // problem, so it propagates. So does a voice the teacher has to fix
+        // (re-clone, verify, re-create): pausing tells them.
+        if (
+          signal.aborted ||
+          isGenerationRunLeaseLostError(error) ||
+          voiceNeedsTeacherAction(error)
+        ) {
+          throw error;
         }
-        throw error;
+        // Any other voice failure (server down, too slow, a bad answer) leaves
+        // the line unvoiced: playback reads it with the browser's voice
+        // instead of the whole class pausing on one clip.
+        log.warn(
+          `TTS failed for ${action.id}${
+            isUnreachableVoiceServer(error) ? ' (voice server unreachable)' : ''
+          }; leaving it unvoiced (browser voice will read it):`,
+          error instanceof Error ? error.message : error,
+        );
+        return null;
       }
     };
     const narrateOne = async (action: SpeechAction) => {
@@ -1895,6 +1905,15 @@ async function executeClaimedRun(
     if (ahead.prewarm) await Promise.allSettled(ahead.prewarm.values());
     if (lane.running) await lane.running;
   }
+}
+
+/** A voice failure only the teacher can fix: the class pauses to tell them. */
+function voiceNeedsTeacherAction(error: unknown): boolean {
+  if (audioFailureKind(error) === 'voice-incompatible') return true;
+  if (error instanceof Error && error.name === 'VoiceVerificationRequiredError') return true;
+  const code = errorCode(error);
+  if (isVoiceUnavailableCode(code)) return true;
+  return typeof code === 'string' && /RECLONE|RECREATE|VERIFICATION|NOT_FOUND/.test(code);
 }
 
 /** A TTS call that never reached the server: refused, reset, DNS, or undici's "fetch failed". */

@@ -18,9 +18,18 @@ export const STEP_DEADLINES_MS = {
   agentProfiles: 120_000,
   /** Per attempt. */
   sceneActions: 60_000,
-  /** Per clip attempt (POST /api/generate/tts). */
-  narrationClip: 30_000,
+  /**
+   * Per clip attempt (POST /api/generate/tts). A local voice model on one GPU
+   * (VoxCPM) takes well over 30 s on a long line, or while it queues other
+   * clips; NARRATION_CLIP_DEADLINE_MS overrides the 120 s default.
+   */
+  narrationClip: envMs('NARRATION_CLIP_DEADLINE_MS', 120_000),
 } as const;
+
+function envMs(name: string, fallback: number): number {
+  const value = Number.parseInt(process.env[name] ?? '', 10);
+  return Number.isFinite(value) && value >= 5_000 ? value : fallback;
+}
 
 /** A step ran out of its budget. A gateway timeout to the retries: retried. */
 export class StepTimeoutError extends Error {

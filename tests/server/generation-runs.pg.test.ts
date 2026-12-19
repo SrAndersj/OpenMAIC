@@ -1605,8 +1605,6 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
   it.each([
     [new AudioProviderError('EXAMPLE_RECREATE', 409, 'voice-incompatible'), 1, 'EXAMPLE_RECREATE'],
     [new QwenVoiceCloneError('QWEN_VC_RECLONE_REQUIRED', 409), 1, 'QWEN_VC_RECLONE_REQUIRED'],
-    [new QwenVoiceCloneError('QWEN_VC_TIMEOUT', 504), 3, 'INTERNAL_ERROR'],
-    [new QwenVoiceCloneError('QWEN_VC_HTTP_ERROR', 503), 3, 'INTERNAL_ERROR'],
   ] as const)(
     'preserves narration retry and public failure for $0.code',
     async (error, attempts, errorCode) => {
@@ -1618,6 +1616,25 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
       const stored = (await readGenerationRun(run.id, OWNER))!;
       expect(stored.error?.errorCode).toBe(errorCode);
       expect(stored.progress.scenesCompleted).toBe(0);
+    },
+  );
+
+  it.each([
+    [new QwenVoiceCloneError('QWEN_VC_TIMEOUT', 504), 3],
+    [new QwenVoiceCloneError('QWEN_VC_HTTP_ERROR', 503), 3],
+    [Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } }), 3],
+  ] as const)(
+    'leaves a line unvoiced when the voice service keeps failing ($0.message)',
+    async (error, attempts) => {
+      const narrateClip = vi.fn().mockRejectedValue(error);
+      const { services } = fakeServices({ research: async () => null, narrateClip });
+      const run = await start(runInput({ outlineReview: 'auto' }));
+      expect(await drive(run.id, services)).toBe('completed');
+      // Every clip retried, then went unvoiced for the browser's voice.
+      expect(narrateClip.mock.calls.length % attempts).toBe(0);
+      const stored = (await readGenerationRun(run.id, OWNER))!;
+      expect(stored.error).toBeFalsy();
+      expect(stored.progress.scenesCompleted).toBe(OUTLINES.length);
     },
   );
 
@@ -1636,7 +1653,9 @@ describe.skipIf(!contractUrl)('generation runs on PostgreSQL', () => {
       },
       narrateClip: async (owner, input, ctx) => {
         clips += 1;
-        if (clips === 2) throw Object.assign(new Error('voice refused'), { httpStatus: 400 });
+        if (clips === 2) {
+          throw new AudioProviderError('EXAMPLE_RECREATE', 409, 'voice-incompatible');
+        }
         return base.services.narrateClip(owner, input, ctx);
       },
     });
