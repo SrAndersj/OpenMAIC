@@ -12,7 +12,7 @@ vi.mock('@/lib/server/model-config/llm', () => ({
   resolveStageModel: (...args: unknown[]) => resolveStageModel(...args),
 }));
 
-import { parsePDF } from '@/lib/pdf/pdf-providers';
+import { isPageScanImage, parsePDF } from '@/lib/pdf/pdf-providers';
 import { looksScanned } from '@/lib/pdf/vision-ocr';
 
 /** A PDF whose pages are only pictures of text, like a scan. */
@@ -30,6 +30,26 @@ async function scannedPdf(pages: number): Promise<Buffer> {
     const page = doc.addPage([600, 800]);
     page.drawImage(png, { x: 0, y: 0, width: 600, height: 800 });
   }
+  return Buffer.from(await doc.save());
+}
+
+/** A scanned page with an OCR text layer, plus a page with a small real figure. */
+async function ocrScanPdf(): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  const img = (w: number, h: number) => {
+    const canvas = createCanvas(w, h);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#888';
+    ctx.fillRect(0, 0, w, h);
+    return doc.embedPng(canvas.toBuffer('image/png'));
+  };
+  const words = 'Los docentes son profesionales de la educacion. '.repeat(8);
+  const scan = doc.addPage([612, 792]);
+  scan.drawImage(await img(1275, 1650), { x: 0, y: 0, width: 612, height: 792 });
+  scan.drawText(words, { x: 20, y: 700, size: 4 });
+  const figure = doc.addPage([612, 792]);
+  figure.drawText(words, { x: 20, y: 700, size: 4 });
+  figure.drawImage(await img(300, 200), { x: 100, y: 300, width: 300, height: 200 });
   return Buffer.from(await doc.save());
 }
 
@@ -82,6 +102,21 @@ describe('vision OCR fallback for scanned PDFs', () => {
     expect(callLLM).not.toHaveBeenCalled();
     expect(result.text).toContain('mole');
     expect(result.metadata?.parser).toBe('unpdf');
+  });
+
+  it('drops whole-page scan photos already covered by the text layer, keeps figures', async () => {
+    const result = await parsePDF({ providerId: 'unpdf' }, await ocrScanPdf());
+    expect(callLLM).not.toHaveBeenCalled();
+    const pages = (result.metadata?.pdfImages ?? []).map((img) => img.pageNumber);
+    expect(pages).toEqual([2]);
+    expect(result.images).toHaveLength(1);
+  });
+
+  it('tells a page scan from a figure', () => {
+    expect(isPageScanImage(1275, 1650, 612, 792)).toBe(true);
+    expect(isPageScanImage(1255, 1230, 612, 792)).toBe(true);
+    expect(isPageScanImage(300, 200, 612, 792)).toBe(false);
+    expect(isPageScanImage(1600, 600, 612, 792)).toBe(false);
   });
 
   it('keeps the unpdf result when no model is available', async () => {

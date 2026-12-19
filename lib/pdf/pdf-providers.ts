@@ -398,13 +398,21 @@ async function withVisionOcrFallback(
         message: `OCR incomplete: ${ocr.pagesFailed} page(s) failed, ${ocr.pagesSkipped} page(s) over the limit (PDF_VISION_OCR_MAX_PAGES).`,
       });
     }
+    // The pages are pictures: once their words are transcribed, the
+    // whole-page images would only repeat them on the slides.
+    const pdfImages = (result.metadata?.pdfImages ?? []).filter(
+      (img) => !isPageScanImage(img.width ?? 0, img.height ?? 0, 612, 792),
+    );
     return {
       ...result,
       text: ocr.text,
+      images: pdfImages.map((img) => img.src),
       diagnostics,
       metadata: {
         ...(result.metadata ?? { pageCount }),
         parser: 'unpdf+vision-ocr',
+        pdfImages,
+        imageMapping: Object.fromEntries(pdfImages.map((img) => [img.id, img.src])),
         textFormat: 'markdown',
       },
     };
@@ -413,6 +421,22 @@ async function withVisionOcrFallback(
     log.warn('Vision OCR fallback failed; keeping the unpdf result:', error);
     return result;
   }
+}
+
+/**
+ * Whether an embedded image is a picture of the whole page (a scan) rather than
+ * a figure: large, and when drawn at the page's width it fills most of the page.
+ */
+export function isPageScanImage(
+  imageWidth: number,
+  imageHeight: number,
+  pageWidth: number,
+  pageHeight: number,
+): boolean {
+  if (imageWidth <= 0 || imageHeight <= 0 || pageWidth <= 0 || pageHeight <= 0) return false;
+  if (Math.max(imageWidth, imageHeight) < 800) return false;
+  const heightAtPageWidth = (imageHeight / imageWidth) * pageWidth;
+  return heightAtPageWidth / pageHeight >= 0.6;
 }
 
 /**
@@ -447,11 +471,32 @@ async function parseWithUnpdf(pdfBuffer: Buffer, textOnly = false): Promise<Pars
   }> = [];
   let imageCounter = 0;
 
+  // Per-page text, to spot scanned pages that carry an OCR text layer.
+  let pageTexts: string[] = [];
+  if (!textOnly) {
+    try {
+      pageTexts = (await extractText(pdf, { mergePages: false })).text;
+    } catch {
+      pageTexts = [];
+    }
+  }
+  let skippedPageScans = 0;
+
   for (let pageNum = 1; !textOnly && pageNum <= numPages; pageNum++) {
     try {
       const pageImages = await extractImages(pdf, pageNum);
+      const { width: pageWidth, height: pageHeight } = (await pdf.getPage(pageNum)).getViewport({
+        scale: 1,
+      });
+      const pageHasText = (pageTexts[pageNum - 1] ?? '').replace(/\s+/g, '').length >= 200;
       for (let i = 0; i < pageImages.length; i++) {
         const imgData = pageImages[i];
+        // A photo of the whole page (a scan) whose words are already in the text
+        // layer is not a figure: putting it on a slide just repeats the page.
+        if (pageHasText && isPageScanImage(imgData.width, imgData.height, pageWidth, pageHeight)) {
+          skippedPageScans++;
+          continue;
+        }
         try {
           // Use sharp to convert raw image data to PNG base64
           const pngBuffer = await sharp(Buffer.from(imgData.data), {
@@ -483,6 +528,12 @@ async function parseWithUnpdf(pdfBuffer: Buffer, textOnly = false): Promise<Pars
     } catch (pageError) {
       log.error(`Failed to extract images from page ${pageNum}:`, pageError);
     }
+  }
+
+  if (skippedPageScans > 0) {
+    log.info(
+      `Skipped ${skippedPageScans} whole-page scan image(s) already covered by the text layer`,
+    );
   }
 
   return {

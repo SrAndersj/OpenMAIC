@@ -164,10 +164,18 @@ function canonical(value: unknown): unknown {
  * same identity (the owner may have switched services to get a better
  * extraction). Credentials are left out: they do not change the result.
  */
+/**
+ * Bumped when the extractors' output changes for the same file and services
+ * (e.g. scanned PDFs now OCR'd, page-scan photos dropped), so results from the
+ * older code are not reused.
+ */
+const EXTRACTOR_REVISION = 2;
+
 export function extractionIdentityKey(mimeType: string, services: ExtractionServices): string {
   const document = services.document;
   return JSON.stringify([
     mimeType.toLowerCase(),
+    EXTRACTOR_REVISION,
     services.documentStatus ?? null,
     document
       ? [
