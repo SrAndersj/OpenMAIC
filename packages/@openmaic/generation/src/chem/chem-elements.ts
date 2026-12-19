@@ -5,6 +5,7 @@
  */
 import { renderScheme } from './draw.js';
 import { smilesToGraph } from './rdkit.js';
+import { embedChemSpec } from './spec-embed.js';
 import type {
   ChemDrawOptions,
   ChemSchemeSpec,
@@ -107,6 +108,16 @@ export async function renderChemSpec(
   );
 }
 
+/** The part of a chem element that describes the drawing (no box, no styling). */
+export function storedSpec(
+  el: ChemElementInput,
+): Pick<ChemElementInput, 'smiles' | 'reaction' | 'showLonePairs'> {
+  return {
+    ...(el.reaction ? { reaction: el.reaction } : { smiles: el.smiles ?? '' }),
+    ...(el.showLonePairs ? { showLonePairs: true } : {}),
+  };
+}
+
 export function svgDataUri(svg: string): string {
   return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
 }
@@ -153,11 +164,13 @@ export async function processChemElements<T extends { type?: unknown }>(
         width,
         height,
         fixedRatio: true,
-        src: svgDataUri(rendered.svg),
+        src: svgDataUri(embedChemSpec(rendered.svg, storedSpec(chem))),
         ...(chem.name ? { name: chem.name } : {}),
       } as unknown as T);
     } catch (err) {
-      log?.warn(`Failed to render chem element: ${err instanceof Error ? err.message : String(err)}`);
+      log?.warn(
+        `Failed to render chem element: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
   return out;

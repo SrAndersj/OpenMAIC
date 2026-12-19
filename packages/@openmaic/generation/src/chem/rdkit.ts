@@ -101,7 +101,10 @@ export function parseMolblock(molblock: string, hCounts: number[] = []): ChemGra
   for (const line of lines.slice(countsIndex + 1 + nAtoms + nBonds)) {
     const prop = line.match(/^M {2}(CHG|RAD)\s+(\d+)(.*)$/);
     if (!prop) continue;
-    const values = prop[3].trim().split(/\s+/).map((v) => parseInt(v, 10));
+    const values = prop[3]
+      .trim()
+      .split(/\s+/)
+      .map((v) => parseInt(v, 10));
     for (let k = 0; k + 1 < values.length; k += 2) {
       const atom = atoms[values[k] - 1];
       if (!atom) continue;

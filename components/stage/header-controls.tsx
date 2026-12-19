@@ -33,6 +33,7 @@ import { isWorkbenchEnabled } from '@/lib/config/feature-flags';
 import { useVideoRenderStore } from '@/lib/store/video-render';
 import { CircularProgress } from '@/components/ui/circular-progress';
 import { VideoExportDialog } from './video-export-dialog';
+import { ChemFixButton } from './chem-fix-dialog';
 import { LanguageSwitcher } from '../language-switcher';
 import { SettingsDialog } from '../settings';
 import {
@@ -543,6 +544,7 @@ export function HeaderControls({
           <span className="hidden sm:inline whitespace-nowrap">{t('stage.makeOwnCourse')}</span>
         </Link>
       ) : null}
+      {showCourseActions && (canEdit || isOwner) ? <ChemFixButton compact={compact} /> : null}
       {workbenchControls ? exportMenu : null}
       {workbenchCluster}
       {onToggleEditMode && !workbenchControls && (

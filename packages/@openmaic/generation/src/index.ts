@@ -141,6 +141,12 @@ export {
   renderMolecule,
   smilesToGraph,
   ChemParseError,
+  chemSpecFromElement,
+  storedSpec,
+  svgDataUri,
+  embedChemSpec,
+  extractChemSpec,
+  CHEM_SPEC_GUIDE,
 } from './chem/index.js';
 export type {
   ChemSchemeSpec,

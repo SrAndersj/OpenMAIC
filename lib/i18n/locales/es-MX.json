@@ -3884,5 +3884,38 @@
     "me": "Yo",
     "listening": "Escuchando",
     "whiteboardTitle": "Pizarrón de la clase"
+  },
+  "bookPicker": {
+    "myBooks": "Mis libros",
+    "noBooks": "Aún no hay libros. Pon los PDF en la carpeta de libros del servidor (BOOKS_DIR, por defecto data/books).",
+    "title": "Elegir páginas",
+    "pages": "Páginas",
+    "rangePlaceholder": "ej. 45-52, 60",
+    "addPage": "Agregar página",
+    "addSection": "Agregar sección",
+    "cropHint": "Arrastra sobre la página para marcar una sección (una reacción, una figura, un párrafo).",
+    "selection": "Selección",
+    "empty": "Aún no hay nada seleccionado",
+    "useSelection": "Crear la clase con esto",
+    "useWholeFile": "Usar el PDF completo",
+    "loading": "Cargando…",
+    "building": "Preparando páginas…",
+    "pageOf": "Página {{page}} de {{total}}",
+    "pageLabel": "Página {{page}}",
+    "sectionLabel": "Página {{page}} (sección)",
+    "prev": "Página anterior",
+    "next": "Página siguiente",
+    "remove": "Quitar",
+    "error": "No se pudo leer este PDF"
+  },
+  "chemFix": {
+    "button": "Corregir química de esta diapositiva",
+    "title": "Corregir una reacción o estructura",
+    "description": "Elige el dibujo que está mal y escribe qué falla (flechas, cargas, producto, estereoquímica…). La IA rehace solo ese dibujo.",
+    "placeholder": "ej. La primera flecha debe salir del par libre del oxígeno y el producto es el enantiómero S.",
+    "submit": "Rehacer",
+    "working": "Rehaciendo…",
+    "cancel": "Cancelar",
+    "error": "No se pudo rehacer: {{reason}}"
   }
 }

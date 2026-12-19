@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import {
   AlertCircle,
+  BookOpen,
   Bot,
   Check,
   FileAudio,
@@ -29,6 +30,7 @@ import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import type { SettingsSection } from '@/lib/types/settings';
 import { PDF_PROVIDERS } from '@/lib/pdf/constants';
+import { PdfPagePicker, type PdfPickerSource } from '@/components/generation/pdf-page-picker';
 import type { PDFProviderId } from '@/lib/pdf/types';
 import { toast } from 'sonner';
 import { findSlot, type ModelSettingsChange } from '@/lib/model-settings/client';
@@ -223,8 +225,32 @@ export function GenerationToolbar({
     }
     // The size and count limits are the server's, checked as they are attached.
     onPdfError(null);
+    // A single PDF (a textbook) opens the page picker first: choose pages or
+    // sections, or keep the whole file.
+    if (supportedFiles.length === 1 && isPdfFile(supportedFiles[0])) {
+      setPickerSource({ name: supportedFiles[0].name, file: supportedFiles[0] });
+      return;
+    }
     onCourseMaterialsAdd(supportedFiles);
   };
+
+  // Preset books (PDFs kept on the server, see BOOKS_DIR).
+  const [pickerSource, setPickerSource] = useState<PdfPickerSource | null>(null);
+  const [books, setBooks] = useState<PresetBookSummary[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/books')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { books?: PresetBookSummary[] } | null) => {
+        if (!cancelled) setBooks(body?.books ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setBooks([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // What the ready materials leave out together, beyond what each does alone.
   const combined = useMemo(
@@ -372,6 +398,50 @@ export function GenerationToolbar({
               })}
             </p>
           </div>
+
+          <div className="space-y-1" data-testid="preset-books">
+            <p className="text-[10px] font-medium text-muted-foreground">
+              {t('bookPicker.myBooks')}
+            </p>
+            {books && books.length === 0 && (
+              <p className="text-[10px] text-muted-foreground/70">{t('bookPicker.noBooks')}</p>
+            )}
+            {books && books.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {books.map((book) => (
+                  <button
+                    key={book.file}
+                    type="button"
+                    disabled={materialsLocked}
+                    className={cn(pillMuted, 'max-w-full')}
+                    title={book.subject ? `${book.title} · ${book.subject}` : book.title}
+                    onClick={() =>
+                      setPickerSource({
+                        name: book.file,
+                        url: `/api/books/${encodeURIComponent(book.file)}`,
+                      })
+                    }
+                  >
+                    <BookOpen className="size-3 shrink-0" />
+                    <span className="truncate">{book.title}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <PdfPagePicker
+            source={pickerSource}
+            onClose={() => setPickerSource(null)}
+            onPick={(file) => {
+              setPickerSource(null);
+              onCourseMaterialsAdd([file]);
+            }}
+            onUseWhole={(file) => {
+              setPickerSource(null);
+              onCourseMaterialsAdd([file]);
+            }}
+          />
 
           {materialNotice && (
             <p
@@ -700,4 +770,15 @@ export function CourseMaterialChip({
       )}
     </div>
   );
+}
+
+interface PresetBookSummary {
+  file: string;
+  title: string;
+  subject?: string;
+  bytes: number;
+}
+
+function isPdfFile(file: File): boolean {
+  return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 }

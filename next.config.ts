@@ -31,6 +31,9 @@ const nextConfig: NextConfig = {
       // Docker (Alpine/musl) deployments. Force-include every sharp-libvips
       // native lib dir.
       'node_modules/.pnpm/@img+sharp-libvips-*/node_modules/@img/sharp-libvips-*/lib/**',
+      // RDKit's WebAssembly (chemistry drawings) is located at runtime by
+      // require.resolve, which the tracer does not follow.
+      'node_modules/.pnpm/@rdkit+rdkit@*/node_modules/@rdkit/rdkit/dist/**',
     ],
   },
   typescript: {
@@ -59,6 +62,8 @@ const nextConfig: NextConfig = {
     // figure crops). Its platform binary is a `.node` file that cannot be
     // bundled; it is loaded natively from node_modules instead.
     '@napi-rs/canvas',
+    // Chemistry drawings: RDKit's WebAssembly build, loaded natively on the server.
+    '@rdkit/rdkit',
   ],
   // Testing the app on a phone over the LAN: Next serves dev resources only to
   // the origins listed here, and a page from another host renders but cannot

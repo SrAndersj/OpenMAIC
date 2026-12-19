@@ -270,7 +270,8 @@ export function placeMolecule(
   // Decorations: charge first, then lone pairs, then δ labels.
   views.forEach((view, i) => {
     const occupied = neighbors[i].map((j) => angleOf(sub(pos[j], pos[i])));
-    if (view.labeled && graph.atoms[i].hCount > 0) occupied.push(view.hSide === 'right' ? 0 : Math.PI);
+    if (view.labeled && graph.atoms[i].hCount > 0)
+      occupied.push(view.hSide === 'right' ? 0 : Math.PI);
     const pick = (
       prefer: number | null,
       preferWeight: number,
@@ -508,7 +509,8 @@ function drawMolecule(w: SvgWriter, mol: PlacedMolecule): void {
       const cc = add(c, mul(dir, dist));
       w.circle(cc, r, 'none', w.o.color, 0.9);
       w.line({ x: cc.x - r * 0.55, y: cc.y }, { x: cc.x + r * 0.55, y: cc.y }, 1);
-      if (atom.charge > 0) w.line({ x: cc.x, y: cc.y - r * 0.55 }, { x: cc.x, y: cc.y + r * 0.55 }, 1);
+      if (atom.charge > 0)
+        w.line({ x: cc.x, y: cc.y - r * 0.55 }, { x: cc.x, y: cc.y + r * 0.55 }, 1);
       const mag = Math.abs(atom.charge);
       if (mag > 1) w.text(add(cc, { x: -r - 1, y: 0 }), String(mag), fs * 0.6, 'end');
     }
@@ -608,7 +610,9 @@ function drawCurvedArrow(w: SvgWriter, mols: PlacedMolecule[], arrow: ResolvedAr
     const c = mol.pos[arrow.from.ref.atom];
     const toward = angleOf(sub(toC, c));
     if (v.lpAngles.length) {
-      const t = v.lpAngles.reduce((best, a) => (angDist(a, toward) < angDist(best, toward) ? a : best));
+      const t = v.lpAngles.reduce((best, a) =>
+        angDist(a, toward) < angDist(best, toward) ? a : best,
+      );
       const dir = fromAngle(t);
       p0 = add(c, mul(dir, lonePairDistance(v, dir) + 3.5));
     } else {
@@ -690,19 +694,45 @@ function drawReactionArrow(
   if (kind === 'equilibrium') {
     const d = 3;
     w.line({ x: x0, y: y - d }, { x: x1, y: y - d }, 1.4);
-    w.polygon([{ x: x1, y: y - d }, { x: x1 - head, y: y - d - hw }, { x: x1 - head * 0.75, y: y - d }]);
+    w.polygon([
+      { x: x1, y: y - d },
+      { x: x1 - head, y: y - d - hw },
+      { x: x1 - head * 0.75, y: y - d },
+    ]);
     w.line({ x: x0, y: y + d }, { x: x1, y: y + d }, 1.4);
-    w.polygon([{ x: x0, y: y + d }, { x: x0 + head, y: y + d + hw }, { x: x0 + head * 0.75, y: y + d }]);
+    w.polygon([
+      { x: x0, y: y + d },
+      { x: x0 + head, y: y + d + hw },
+      { x: x0 + head * 0.75, y: y + d },
+    ]);
   } else if (kind === 'retro') {
     const d = 3;
     w.line({ x: x0, y: y - d }, { x: x1 - 6, y: y - d }, 1.4);
     w.line({ x: x0, y: y + d }, { x: x1 - 6, y: y + d }, 1.4);
-    w.path(`M ${f1(x1 - 10)} ${f1(y - 8)} L ${f1(x1)} ${f1(y)} L ${f1(x1 - 10)} ${f1(y + 8)}`, [{ x: x1, y: y - 8 }, { x: x1, y: y + 8 }], color, 1.4);
+    w.path(
+      `M ${f1(x1 - 10)} ${f1(y - 8)} L ${f1(x1)} ${f1(y)} L ${f1(x1 - 10)} ${f1(y + 8)}`,
+      [
+        { x: x1, y: y - 8 },
+        { x: x1, y: y + 8 },
+      ],
+      color,
+      1.4,
+    );
   } else {
     w.line({ x: x0, y }, { x: x1 - head * 0.6, y }, 1.4);
-    w.polygon([{ x: x1, y }, { x: x1 - head, y: y - hw }, { x: x1 - head * 0.7, y }, { x: x1 - head, y: y + hw }]);
+    w.polygon([
+      { x: x1, y },
+      { x: x1 - head, y: y - hw },
+      { x: x1 - head * 0.7, y },
+      { x: x1 - head, y: y + hw },
+    ]);
     if (kind === 'resonance') {
-      w.polygon([{ x: x0, y }, { x: x0 + head, y: y - hw }, { x: x0 + head * 0.7, y }, { x: x0 + head, y: y + hw }]);
+      w.polygon([
+        { x: x0, y },
+        { x: x0 + head, y: y - hw },
+        { x: x0 + head * 0.7, y },
+        { x: x0 + head, y: y + hw },
+      ]);
     }
   }
   const cx = (x0 + x1) / 2;
@@ -874,11 +904,7 @@ function chooseOrientations(
 }
 
 /** Orient later-stage fragments like their mapped atoms in the previous stage. */
-function matchOrientation(
-  base: Pt[],
-  graph: ChemGraph,
-  reference: Map<number, Pt>,
-): Orientation {
+function matchOrientation(base: Pt[], graph: ChemGraph, reference: Map<number, Pt>): Orientation {
   const mapped = graph.atoms
     .map((a, i) => ({ map: a.map, i }))
     .filter((m) => m.map > 0 && reference.has(m.map));
@@ -923,9 +949,7 @@ export function renderScheme(input: SchemeInput, options: ChemDrawOptions = {}):
     const stageArrows = (input.arrows ?? [])
       .filter((a) => (a.stage ?? 0) === stageIndex)
       .map((a) => ({ spec: a, from: resolveEnd(frags, a.from), to: resolveEnd(frags, a.to) }))
-      .filter(
-        (a): a is { spec: MechanismArrow; from: EndRef; to: EndRef } => !!a.from && !!a.to,
-      );
+      .filter((a): a is { spec: MechanismArrow; from: EndRef; to: EndRef } => !!a.from && !!a.to);
     let orientations: Orientation[];
     if (stageArrows.length) {
       orientations = chooseOrientations(bases, extents, stageArrows, gap);
@@ -1005,7 +1029,9 @@ export function renderScheme(input: SchemeInput, options: ChemDrawOptions = {}):
     }
   });
 
-  const b = w.bounds.empty ? Object.assign(new Bounds(), { minX: 0, minY: 0, maxX: 10, maxY: 10 }) : w.bounds;
+  const b = w.bounds.empty
+    ? Object.assign(new Bounds(), { minX: 0, minY: 0, maxX: 10, maxY: 10 })
+    : w.bounds;
   const pad = 6;
   const vx = b.minX - pad;
   const vy = b.minY - pad;

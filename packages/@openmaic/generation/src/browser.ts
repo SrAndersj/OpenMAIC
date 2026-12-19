@@ -27,3 +27,6 @@ export {
   interactiveAssetBaseUrl,
   interactiveLibraryUrl,
 } from './interactive-libraries.js';
+
+// Chem drawings carry their spec inside the SVG (browser-safe helpers only).
+export { embedChemSpec, extractChemSpec } from './chem/spec-embed.js';

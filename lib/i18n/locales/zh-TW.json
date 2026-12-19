@@ -3884,5 +3884,38 @@
     "me": "我",
     "listening": "旁聽中",
     "whiteboardTitle": "課堂白板"
+  },
+  "bookPicker": {
+    "myBooks": "My books",
+    "noBooks": "No books yet. Put PDF files in the server's books folder (BOOKS_DIR, default data/books).",
+    "title": "Choose pages",
+    "pages": "Pages",
+    "rangePlaceholder": "e.g. 45-52, 60",
+    "addPage": "Add page",
+    "addSection": "Add section",
+    "cropHint": "Drag on the page to mark a section (a reaction, a figure, a paragraph).",
+    "selection": "Selection",
+    "empty": "Nothing selected yet",
+    "useSelection": "Create the class from this",
+    "useWholeFile": "Use the whole PDF",
+    "loading": "Loading…",
+    "building": "Preparing pages…",
+    "pageOf": "Page {{page}} of {{total}}",
+    "pageLabel": "Page {{page}}",
+    "sectionLabel": "Page {{page}} (section)",
+    "prev": "Previous page",
+    "next": "Next page",
+    "remove": "Remove",
+    "error": "Could not read this PDF"
+  },
+  "chemFix": {
+    "button": "Fix chemistry on this slide",
+    "title": "Fix a reaction or structure",
+    "description": "Pick the drawing that is wrong and say what is wrong (arrows, charges, product, stereochemistry…). The AI redraws only that drawing.",
+    "placeholder": "e.g. The first arrow must start at the oxygen lone pair, and the product should be the S enantiomer.",
+    "submit": "Redraw",
+    "working": "Redrawing…",
+    "cancel": "Cancel",
+    "error": "Could not redraw: {{reason}}"
   }
 }
