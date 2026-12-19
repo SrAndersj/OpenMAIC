@@ -664,13 +664,9 @@ export class PlaybackEngine {
           .then((audioStarted) => {
             if (!this.isCurrentGeneration(generation)) return;
             if (!audioStarted) {
-              // No pre-generated audio — try browser-native TTS only when it is
-              // the selected provider AND actually enabled (opt-in, #665).
-              if (
-                hasText &&
-                ttsSelection()?.providerId === 'browser-native-tts' &&
-                this.browserSpeech.isSupported()
-              ) {
+              // No pre-generated audio (browser TTS selected, or the server's
+              // voice failed for this line): read it with the browser's voice.
+              if (hasText && ttsSelection() && this.browserSpeech.isSupported()) {
                 this.playBrowserSpeech(speechAction.text, generation, scheduleReadingTimer);
               } else {
                 scheduleReadingTimer();

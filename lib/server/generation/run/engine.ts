@@ -1065,6 +1065,15 @@ async function executeClaimedRun(
           });
           if (retryVoice) return narrate(action, retryVoice);
         }
+        // The voice server cannot be reached (down, restarting): leave the line
+        // unvoiced so playback falls back to the browser's voice, instead of
+        // pausing the whole class.
+        if (isUnreachableVoiceServer(error)) {
+          log.warn(
+            `TTS server unreachable; leaving ${action.id} unvoiced (browser voice will read it)`,
+          );
+          return null;
+        }
         throw error;
       }
     };
@@ -1876,4 +1885,22 @@ async function executeClaimedRun(
     if (ahead.prewarm) await Promise.allSettled(ahead.prewarm.values());
     if (lane.running) await lane.running;
   }
+}
+
+/** A TTS call that never reached the server: refused, reset, DNS, or undici's "fetch failed". */
+function isUnreachableVoiceServer(error: unknown): boolean {
+  const codes = new Set([
+    'ECONNREFUSED',
+    'ECONNRESET',
+    'ENOTFOUND',
+    'EHOSTUNREACH',
+    'UND_ERR_SOCKET',
+  ]);
+  for (let e: unknown = error, depth = 0; e && depth < 4; depth += 1) {
+    const err = e as { code?: unknown; message?: unknown; cause?: unknown };
+    if (typeof err.code === 'string' && codes.has(err.code)) return true;
+    if (e instanceof TypeError && err.message === 'fetch failed') return true;
+    e = err.cause;
+  }
+  return false;
 }
