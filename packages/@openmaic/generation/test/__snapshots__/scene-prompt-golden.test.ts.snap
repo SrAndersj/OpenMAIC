@@ -1381,6 +1381,45 @@ When splitting a derivation across multiple LaTeX elements (one per line), simpl
 
 ---
 
+### ChemElement (chemical structures, reactions and mechanisms)
+
+Use a ChemElement for **every** molecular structure, reaction scheme or reaction mechanism. The system draws it the way chemists draw on paper: skeletal (line-angle) formulas, heteroatom labels with their hydrogens, wedge/hash bonds, circled formal charges, lone pairs and curved electron-pushing arrows. NEVER draw molecules with shapes, lines, text or LaTeX, and never use generated images for structures.
+
+Single molecule — give a valid SMILES (stereo with \`@\`/\`@@\`, aromatic rings in lowercase are fine):
+
+\`\`\`json
+{ "type": "chem", "left": 520, "top": 150, "width": 380, "height": 240, "smiles": "CC(C)Cc1ccc(cc1)[C@@H](C)C(=O)O" }
+\`\`\`
+
+Reaction or mechanism — reactants, optional intermediates (one list per stage) and products as SMILES lists. Number the atoms that take part with atom maps (\`[CH3:2]\`, \`[Br:3]\`, \`[OH-:1]\`); curved arrows refer to those numbers:
+
+\`\`\`json
+{
+  "type": "chem", "left": 60, "top": 170, "width": 880, "height": 200,
+  "reaction": {
+    "reactants": ["[OH-:1]", "CC[C@@H:2](C)[Br:3]"],
+    "products": ["CC[C@H:2](C)[OH:1]", "[Br-:3]"],
+    "conditions": "acetone",
+    "arrows": [ { "from": 1, "to": 2 }, { "from": [2, 3], "to": 3 } ]
+  }
+}
+\`\`\`
+
+- \`arrows[].from\`: an atom map number (electrons leave from that atom's lone pair) or \`[a, b]\` (electrons of the a–b bond).
+- \`arrows[].to\`: an atom map number (the atom that receives the electrons / forms the new bond) or \`[a, b]\` (a new π bond between a and b).
+- \`arrows[].electrons\`: \`"pair"\` (default, full head: polar/ionic steps) or \`"single"\` (fishhook: radical steps, homolysis).
+- \`arrows[].stage\`: which stage the arrow is drawn on: 0 = reactants (default), 1 = first intermediate, …
+- Write the hydrogen that moves as an explicit atom when an arrow touches it, e.g. E2: \`"[H:2][CH2:3][C:4](C)(C)[Br:5]"\`.
+- \`intermediates\`: e.g. SN1 → \`"intermediates": [["C[C+:2](C)C", "[Br-:3]"]]\` and \`"conditions": ["", "H2O"]\` (one text per reaction arrow).
+- \`arrow\`: \`"forward"\` (default), \`"equilibrium"\`, \`"resonance"\` (↔ between resonance forms) or \`"retro"\` (retrosynthesis).
+- \`partialCharges\`: e.g. \`[[2, "+"], [3, "-"]]\` draws δ+ / δ−.
+- \`showLonePairs: true\` draws all lone pairs on heteroatoms (the atoms that start an arrow always show theirs).
+- Formal charges go in the SMILES (\`[O-]\`, \`[NH3+]\`, \`[C+]\`). Keep SMILES valid and chemically correct; every atom in an arrow must carry its map number in that stage.
+
+**Sizing**: the system keeps the drawing's aspect ratio and centres it in your box. Give a single molecule about 260–420 × 180–280; a one-step mechanism the full content width (800–880) × 160–230; a two-step mechanism 880 × 200–260, or split steps into two ChemElements stacked vertically. Put the explanation in text elements beside or below the drawing, not inside it.
+
+---
+
 ### TableElement
 
 \`\`\`json
@@ -1863,6 +1902,7 @@ Before outputting JSON, verify:
 - ✓ [latex-fields] LatexElement does NOT include \`path\`, \`viewBox\`, \`strokeWidth\`, or \`fixedRatio\` (system auto-generates these)
 - ✓ [latex-width] LatexElement width is appropriate for the formula category (standalone fractions: 30-80, NOT 200+; inline equations: 200-400). Check the LaTeX width guide table above.
 - ✓ [latex-scaling] Multi-step derivation LaTeX elements: widths are proportional to content length (longer formulas MUST have larger width). Do NOT use the same width for all steps — this causes wildly different rendered heights.
+- ✓ [chem-structures] Every molecule, reaction or mechanism is a ChemElement (\`type: "chem"\`) with valid SMILES; curved arrows use atom-map numbers that exist in that stage
 - ✓ [no-latex-in-text] No LaTeX syntax in TextElement content: scan all text \`content\` fields for \`\\frac\`, \`\\lim\`, \`\\int\`, \`\\sum\`, \`\\sqrt\`, \`\\alpha\`, \`^{\`, \`_{\` etc. Any math expression must be a separate LatexElement.
 - ✓ [line-stroke] LineElement \`width\` is stroke thickness (2-6), NOT line length. Check: no LineElement has \`width\` > 6. If width equals the distance between start and end, it is WRONG — you confused stroke thickness with line span.
 - ✓ [concise-text] **Slide text is concise and impersonal**: Every text element uses keywords, short phrases, or bullet points — no conversational sentences, no lecture-script-style paragraphs. No teacher name or identity appears on any slide (no "Teacher X's tips/wishes/comments"). If a text reads like spoken language or a personal message, rewrite it as a neutral bullet point.

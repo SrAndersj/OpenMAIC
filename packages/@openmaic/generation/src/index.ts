@@ -132,3 +132,21 @@ export {
   interactiveLibraryPrompt,
   interactiveLibraryUrl,
 } from './interactive-libraries.js';
+
+// Chemistry drawing: skeletal formulas, reactions and electron-pushing mechanisms.
+export {
+  renderChemSpec,
+  processChemElements,
+  renderScheme,
+  renderMolecule,
+  smilesToGraph,
+  ChemParseError,
+} from './chem/index.js';
+export type {
+  ChemSchemeSpec,
+  ChemElementInput,
+  MechanismArrow,
+  ArrowEnd,
+  ReactionArrowKind,
+  ChemSvg,
+} from './chem/index.js';

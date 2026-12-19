@@ -36,6 +36,7 @@ import { postProcessInteractiveHtml } from './interactive-post-processor.js';
 import { findInteractiveScriptSyntaxFailure } from './interactive-script-validator.js';
 import { parseActionsFromStructuredOutput } from './action-parser.js';
 import { parseJsonResponse } from './json-repair.js';
+import { processChemElements } from './chem/chem-elements.js';
 import {
   buildCourseContext,
   formatAgentsForPrompt,
@@ -841,8 +842,12 @@ async function generateSlideContent(
     log.debug(`imageMapping keys:`, imageMapping ? Object.keys(imageMapping).length : '0 keys');
   }
 
+  // Chemistry: render `chem` elements (SMILES, reactions, mechanisms) to
+  // skeletal-formula SVG images before the generic element normalization.
+  const chemElements = await processChemElements(generatedData.elements, log);
+
   // Fix elements with missing required fields + aspect ratio correction (while src is still img_id)
-  const fixedElements = fixElementDefaults(generatedData.elements, assignedImages, log);
+  const fixedElements = fixElementDefaults(chemElements, assignedImages, log);
   log.debug(`After element fixing: ${fixedElements.length} elements`);
 
   // Process LaTeX elements: render latex string → HTML via KaTeX
