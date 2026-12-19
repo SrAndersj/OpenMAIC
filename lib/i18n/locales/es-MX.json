@@ -3893,10 +3893,10 @@
     "rangePlaceholder": "ej. 45-52, 60",
     "addPage": "Agregar página",
     "addSection": "Agregar sección",
-    "cropHint": "Arrastra sobre la página para marcar una sección (una reacción, una figura, un párrafo).",
+    "cropHint": "Arrastra sobre la página para recortar lo que necesitas (queda iluminado), o toma páginas completas. Solo eso entra a la clase.",
     "selection": "Selección",
     "empty": "Aún no hay nada seleccionado",
-    "useSelection": "Crear la clase con esto",
+    "useSelection": "Crear la clase con los recortes",
     "useWholeFile": "Usar el PDF completo",
     "loading": "Cargando…",
     "building": "Preparando páginas…",
@@ -3906,7 +3906,14 @@
     "prev": "Página anterior",
     "next": "Página siguiente",
     "remove": "Quitar",
-    "error": "No se pudo leer este PDF"
+    "error": "No se pudo leer este PDF",
+    "takePage": "Tomar página completa",
+    "pageTaken": "Página tomada",
+    "pageShort": "Página",
+    "takePages": "Tomar páginas",
+    "close": "Cerrar",
+    "summary": "{{pages}} páginas completas y {{sections}} recortes",
+    "clear": "Quitar todo"
   },
   "chemFix": {
     "button": "Corregir química de esta diapositiva",

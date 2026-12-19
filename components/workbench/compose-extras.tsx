@@ -21,6 +21,7 @@ import { useASRAvailable } from '@/lib/hooks/use-asr-available';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { cn } from '@/lib/utils/cn';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { PdfPagePicker, type PdfPickerSource } from '@/components/generation/pdf-page-picker';
 import {
   uploadWorkbenchMaterial,
   useWorkbenchStore,
@@ -797,6 +798,8 @@ export function AttachButton({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const materialsEnabled = useMaterialUploadsEnabled();
+  // A single PDF opens the cut tool first: take pages or sections, or the whole file.
+  const [pickerSource, setPickerSource] = useState<PdfPickerSource | null>(null);
   if (!materialsEnabled) return null;
   return (
     <>
@@ -807,8 +810,28 @@ export function AttachButton({
         accept={WORKBENCH_MATERIAL_ACCEPT}
         className="hidden"
         onChange={(e) => {
-          if (e.target.files?.length) onFiles(e.target.files);
+          const files = Array.from(e.target.files ?? []);
           e.target.value = '';
+          if (
+            files.length === 1 &&
+            (files[0].type === 'application/pdf' || /\.pdf$/i.test(files[0].name))
+          ) {
+            setPickerSource({ name: files[0].name, file: files[0] });
+            return;
+          }
+          if (files.length) onFiles(files);
+        }}
+      />
+      <PdfPagePicker
+        source={pickerSource}
+        onClose={() => setPickerSource(null)}
+        onPick={(file) => {
+          setPickerSource(null);
+          onFiles([file]);
+        }}
+        onUseWhole={(file) => {
+          setPickerSource(null);
+          onFiles([file]);
         }}
       />
       <Tooltip>

@@ -20,7 +20,7 @@ El modelo decide las flechas: numera los átomos en los SMILES (`[OH-:1]`, `[CH3
   ```json
   [{ "file": "organica.pdf", "title": "Química orgánica", "subject": "Química" }]
   ```
-- Al tocar un libro (o al subir un solo PDF) se abre **Elegir páginas**: escribe un rango (`45-52, 60`), agrega la página que estás viendo, o arrastra sobre la página para marcar una sección (una reacción, una figura, un párrafo).
+- Al tocar un libro (o al subir un solo PDF) se abre el libro a pantalla completa, con miniaturas a la izquierda. Funciona como la herramienta de recorte: arrastra sobre la página y esa zona queda iluminada (lo demás en sombra). Puedes hacer varios recortes en varias páginas, quitarlos con la ×, o tomar una página completa con su botón. También puedes escribir un rango (`45-52, 60`).
 - **Crear la clase con esto** arma un PDF pequeño solo con lo elegido y lo adjunta como material. Las secciones van como imagen (para que las estructuras lleguen como figura) más su texto, para que la IA lo lea.
 
 ## 3. Corregir química en una diapositiva

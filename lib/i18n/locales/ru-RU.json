@@ -3893,10 +3893,10 @@
     "rangePlaceholder": "e.g. 45-52, 60",
     "addPage": "Add page",
     "addSection": "Add section",
-    "cropHint": "Drag on the page to mark a section (a reaction, a figure, a paragraph).",
+    "cropHint": "Drag over the page to cut out what you need (it stays lit), or take whole pages. Only that goes into the class.",
     "selection": "Selection",
     "empty": "Nothing selected yet",
-    "useSelection": "Create the class from this",
+    "useSelection": "Create the class from the cuts",
     "useWholeFile": "Use the whole PDF",
     "loading": "Loading…",
     "building": "Preparing pages…",
@@ -3906,7 +3906,14 @@
     "prev": "Previous page",
     "next": "Next page",
     "remove": "Remove",
-    "error": "Could not read this PDF"
+    "error": "Could not read this PDF",
+    "takePage": "Take whole page",
+    "pageTaken": "Page taken",
+    "pageShort": "Page",
+    "takePages": "Take pages",
+    "close": "Close",
+    "summary": "{{pages}} whole pages and {{sections}} cuts",
+    "clear": "Clear all"
   },
   "chemFix": {
     "button": "Fix chemistry on this slide",

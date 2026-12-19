@@ -430,19 +430,6 @@ export function GenerationToolbar({
             )}
           </div>
 
-          <PdfPagePicker
-            source={pickerSource}
-            onClose={() => setPickerSource(null)}
-            onPick={(file) => {
-              setPickerSource(null);
-              onCourseMaterialsAdd([file]);
-            }}
-            onUseWhole={(file) => {
-              setPickerSource(null);
-              onCourseMaterialsAdd([file]);
-            }}
-          />
-
           {materialNotice && (
             <p
               role="status"
@@ -490,12 +477,33 @@ export function GenerationToolbar({
       </div>
     </>
   );
+  // Rendered outside the materials popover: the dialog must outlive the popover closing.
+  const pagePicker = (
+    <PdfPagePicker
+      source={pickerSource}
+      onClose={() => setPickerSource(null)}
+      onPick={(file) => {
+        setPickerSource(null);
+        onCourseMaterialsAdd([file]);
+      }}
+      onUseWhole={(file) => {
+        setPickerSource(null);
+        onCourseMaterialsAdd([file]);
+      }}
+    />
+  );
   if (materialView === 'panel') {
-    return <div data-testid="course-material-panel-content">{materialContent}</div>;
+    return (
+      <div data-testid="course-material-panel-content">
+        {materialContent}
+        {pagePicker}
+      </div>
+    );
   }
 
   return (
     <div className="flex items-center gap-1 flex-wrap">
+      {pagePicker}
       {/* ── Course model: pill (picker popover), or Set-up CTA (#580) ── */}
       {llmEditable && !needsPlanSetup ? (
         // Editable: the picker, with nothing selected while `llm` resolves to
