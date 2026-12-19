@@ -40,6 +40,7 @@
  * the course ends the run in the deletion's own transaction (see the
  * owner-bound document store); a worker executing it loses its lease.
  */
+import { ACTIONS_SOURCE_CHARS, withSourceGrounding } from '../source-grounding';
 import { ModelAuthorizationError } from '@/lib/server/model-config/model-authorization';
 import { audioFailureKind, isVoiceUnavailableCode } from '@/lib/audio/provider-error';
 import { isAbortError } from '@openmaic/generation';
@@ -501,6 +502,10 @@ async function executeClaimedRun(
     return { pdfImages, imageMapping };
   };
 
+  // The material's text, which grounds each scene's content and narration.
+  const sourceText = (): string | undefined =>
+    output<MaterialOutput>('material-analysis')?.pdfText || undefined;
+
   // ── Scene content, possibly generated ahead ──
   const generateContent = async (
     sceneIndex: number,
@@ -521,6 +526,7 @@ async function executeClaimedRun(
               {
                 outline: outlines[sceneIndex]!,
                 ...materialImages(),
+                ...(sourceText() ? { sourceText: sourceText() } : {}),
                 agents: agents().agents.agents,
                 languageDirective,
                 // The first scene is generated with the session's requirements;
@@ -727,7 +733,11 @@ async function executeClaimedRun(
               const generated = await services.sceneActions(
                 owner,
                 {
-                  outline: content.effectiveOutline || outlines[index]!,
+                  outline: withSourceGrounding(
+                    content.effectiveOutline || outlines[index]!,
+                    sourceText(),
+                    ACTIONS_SOURCE_CHARS,
+                  ),
                   allOutlines: outlines,
                   // The route receives the content as JSON; so does this step.
                   content: content.content as SceneActionsInput['content'],

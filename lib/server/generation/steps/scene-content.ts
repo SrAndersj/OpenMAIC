@@ -25,6 +25,7 @@ import { MAX_VISION_IMAGES } from '@/lib/constants/generation';
 import { sortDocumentImagesForVision } from '@/lib/document/bundle';
 import { generatePBLV2Project } from '@/lib/pbl/v2/agents/planner';
 
+import { CONTENT_SOURCE_CHARS, withSourceGrounding } from '../source-grounding';
 import {
   StepRefusal,
   type OwnerStepContext,
@@ -59,6 +60,8 @@ export interface SceneContentInput {
   requirements?: UserRequirements;
   /** The learner's locale, when known. */
   targetLanguage?: string;
+  /** The material's text: the part matching this scene grounds its content. */
+  sourceText?: string;
   /** The model of the outline type's scene-content stage. */
   model: StepLanguageModel;
 }
@@ -248,7 +251,14 @@ export async function generateSceneContent(
     `Generating content: "${effectiveOutline.title}" (${effectiveOutline.type}) [model=${modelString}]`,
   );
 
-  const content = await generateContent(effectiveOutline, aiCall, {
+  // The model gets the matching part of the material; the outline kept and
+  // returned stays the plain one.
+  const groundedOutline = withSourceGrounding(
+    effectiveOutline,
+    input.sourceText,
+    CONTENT_SOURCE_CHARS,
+  );
+  const content = await generateContent(groundedOutline, aiCall, {
     assignedImages,
     imageMapping: visionImageMapping,
     visionEnabled: hasVision,
@@ -280,6 +290,16 @@ export async function generateSceneContent(
       'generation-failed',
       `Failed to generate content: ${effectiveOutline.title}`,
     );
+  }
+
+  // A slide without its own remark falls back to the outline's description:
+  // that must be the plain one, not the one carrying the source excerpt.
+  if (
+    groundedOutline !== effectiveOutline &&
+    'remark' in content &&
+    content.remark === groundedOutline.description
+  ) {
+    (content as { remark?: string }).remark = effectiveOutline.description;
   }
 
   log.info(`Content generated successfully: "${effectiveOutline.title}"`);
