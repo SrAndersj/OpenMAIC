@@ -151,6 +151,7 @@ import { parseWithMinerUCloud } from './mineru-cloud';
 import { parseWithMiniCPMOCR } from './minicpm-ocr';
 import { parseWithAliDocMindClient } from './alidocmind-client';
 import { parseWithDeepSeekOCR } from './deepseek-ocr';
+import { looksScanned, ocrPdfWithVisionModel } from './vision-ocr';
 import { providerFetch, type ProviderFetchPolicy } from '@/lib/server/provider-fetch';
 import { MaterialSourceRefusedError } from '@/lib/server/material-extraction/errors';
 
@@ -336,6 +337,7 @@ export async function parsePDF(
   switch (config.providerId) {
     case 'unpdf':
       result = await parseWithUnpdf(pdfBuffer, config.textOnly === true);
+      result = await withVisionOcrFallback(result, pdfBuffer, config.signal);
       break;
 
     case 'mineru':
@@ -368,6 +370,49 @@ export async function parsePDF(
   }
 
   return result;
+}
+
+/**
+ * A scanned PDF has no text layer, so unpdf returns (almost) nothing. Then the
+ * pages are transcribed by the configured vision model (see vision-ocr.ts);
+ * if that is not possible, unpdf's result is kept unchanged.
+ */
+async function withVisionOcrFallback(
+  result: ParsedPdfContent,
+  pdfBuffer: Buffer,
+  signal?: AbortSignal,
+): Promise<ParsedPdfContent> {
+  const pageCount = result.metadata?.pageCount ?? 1;
+  if (!looksScanned(result.text ?? '', pageCount)) return result;
+  try {
+    const ocr = await ocrPdfWithVisionModel(pdfBuffer, signal);
+    if (!ocr || !ocr.text.trim()) return result;
+    const diagnostics = [...(result.diagnostics ?? [])];
+    diagnostics.push({
+      severity: 'info',
+      message: `Scanned PDF: text recognized by ${ocr.modelString ?? 'the vision model'} on ${ocr.pagesRead} page(s).`,
+    });
+    if (ocr.pagesFailed > 0 || ocr.pagesSkipped > 0) {
+      diagnostics.push({
+        severity: 'warning',
+        message: `OCR incomplete: ${ocr.pagesFailed} page(s) failed, ${ocr.pagesSkipped} page(s) over the limit (PDF_VISION_OCR_MAX_PAGES).`,
+      });
+    }
+    return {
+      ...result,
+      text: ocr.text,
+      diagnostics,
+      metadata: {
+        ...(result.metadata ?? { pageCount }),
+        parser: 'unpdf+vision-ocr',
+        textFormat: 'markdown',
+      },
+    };
+  } catch (error) {
+    signal?.throwIfAborted();
+    log.warn('Vision OCR fallback failed; keeping the unpdf result:', error);
+    return result;
+  }
 }
 
 /**
