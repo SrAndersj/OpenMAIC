@@ -3,7 +3,6 @@
  * sanitizing, kekulizing and 2D coordinate generation. RDKit is loaded lazily
  * (and only once) so modules that never draw chemistry pay nothing for it.
  */
-import { createRequire } from 'node:module';
 import type { ChemAtom, ChemBond, ChemGraph } from './types.js';
 
 interface RDKitMol {
@@ -23,13 +22,24 @@ let rdkitPromise: Promise<RDKitModule> | null = null;
 export function loadRDKit(): Promise<RDKitModule> {
   if (!rdkitPromise) {
     rdkitPromise = (async () => {
-      const require = createRequire(import.meta.url);
-      const wasmPath = require.resolve('@rdkit/rdkit/RDKit_minimal.wasm');
-      const mod = (await import('@rdkit/rdkit')) as unknown as {
-        default: (options: { locateFile: () => string }) => Promise<RDKitModule>;
-      };
-      const init = mod.default;
-      return init({ locateFile: () => wasmPath });
+      // Resolve and load RDKit through Node at runtime, out of the bundler's
+      // sight: Next/Turbopack would otherwise try to bundle its WebAssembly.
+      const nodeModule = process.getBuiltinModule('node:module') as typeof import('node:module');
+      const nodePath = process.getBuiltinModule('node:path') as typeof import('node:path');
+      const pkg = ['@rdkit', 'rdkit'].join('/');
+      const bases = [import.meta.url, nodePath.join(process.cwd(), 'package.json')];
+      let lastError: unknown;
+      for (const base of bases) {
+        try {
+          const req = nodeModule.createRequire(base);
+          const wasmPath = req.resolve(`${pkg}/RDKit_minimal.wasm`);
+          const init = req(pkg) as (options: { locateFile: () => string }) => Promise<RDKitModule>;
+          return await init({ locateFile: () => wasmPath });
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError;
     })();
     rdkitPromise.catch(() => {
       rdkitPromise = null;
